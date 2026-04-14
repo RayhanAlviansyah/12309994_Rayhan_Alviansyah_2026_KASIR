@@ -4,13 +4,28 @@
 <div class="p-8 flex-1 overflow-y-auto bg-white">
 
     <!-- HEADER -->
+    
     <div class="flex justify-between items-center mb-6">
         <h2 class="text-xl font-bold text-gray-800">Pembelian</h2>
-
+        <div class="flex justify-end mb-6">
+            @if(auth()->check() && in_array(auth()->user()->role, ['admin']))
+            <div class="flex justify-end mb-6 mr-4">
+                <a href="{{ route('pembelian.exportExcel') }}" 
+                class="px-4 py-2 bg-green-700 hover:bg-green-800 text-white text-sm font-medium rounded-md transition-colors shadow-sm"
+                onclick="return confirm('Export semua data pembelian ke Excel?')">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4 mr-2 inline"></i>
+                    Export Excel
+                </a>
+            </div>
+            @endif
+            <div class="flex justify-end mb-6">
         <a href="{{ route('pembelian.create') }}"
            class="px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded text-sm shadow">
             + Tambah Pembelian
         </a>
+            </div>
+    </div>
+
     </div>
 
     <!-- TABLE -->

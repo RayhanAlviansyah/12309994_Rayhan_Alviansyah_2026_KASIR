@@ -7,10 +7,13 @@ use App\Http\Controllers\PembelianController;
 use App\Http\Controllers\UserController;
 
 // 1. Route Default
-Route::get('/', fn () => redirect()->route('login'));
+Route::get('/', fn () => redirect()->route('landing'));
 
 // 2. Route untuk Guest (Belum Login)
 Route::middleware('guest')->group(function () {
+    Route::get('/landing', function () {
+        return view('landing_page');
+    })->name('landing');
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);
 });
@@ -26,17 +29,22 @@ Route::middleware('auth')->group(function () {
     // ==========================================
     Route::middleware('role:admin,kasir')->group(function () {
         
-        // Dashboard digabung menjadi satu rute
         Route::get('/dashboard', function () {
             return view('dashboard');
         })->name('dashboard');
 
-        // Hak akses ke menu Produk dan Pembelian
-        Route::resource('produk', ProdukController::class);
-        Route::resource('pembelian', PembelianController::class);
-        // Route untuk cek member via AJAX
-        Route::get('/pembeli/cek/{no_hp}', [PembelianController::class, 'cekMember']);
         
+
+        Route::resource('produk', ProdukController::class)->except(['show']);
+        Route::patch('/produk/{id}/stok', [ProdukController::class, 'updateStok']);
+        Route::post('/produk/import', [ProdukController::class, 'importExcel'])->name('produk.import');
+        Route::get('/produk/export', [ProdukController::class, 'exportExcel'])->name('produk.export');
+    
+        Route::resource('pembelian', PembelianController::class);
+        Route::get('/pembelian/export/pdf/{id}', [PembelianController::class, 'exportPdf'])->name('pembelian.exportPdf');
+        Route::get('/pembeli/cek/{no_hp}', [PembelianController::class, 'cekMember']);
+        Route::get('/pembelian/export/excel', [PembelianController::class, 'exportExcel'])->name('pembelian.exportExcel');
+
     });
 
     // ==========================================

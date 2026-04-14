@@ -6,6 +6,8 @@ use App\Models\Produk;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Imports\ProdukImport;
+use App\Exports\ProdukExport;
+
 
 class ProdukController extends Controller
 {
@@ -98,5 +100,24 @@ class ProdukController extends Controller
 
         return redirect()->back()->with('success', 'Stok berhasil diupdate');
     }
+        public function importExcel(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|mimes:xlsx,csv,xls'
+        ]);
 
+        Excel::import(new ProdukImport, $request->file('file'));
+
+        return back()->with('success', 'Data berhasil diimport!');
+    }
+
+    public function exportExcel()
+        {
+        $judul = 'Laporan Stok Produk - ' . now()->format('d M Y H:i');
+    
+    return Excel::download(
+        new ProdukExport($judul),
+        'laporan-produk-' . now()->format('Y-m-d-His') . '.xlsx'
+    );
+        }
 }

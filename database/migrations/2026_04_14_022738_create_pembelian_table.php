@@ -14,8 +14,8 @@ return new class extends Migration
 Schema::create('pembelian', function (Blueprint $table) {
     $table->id();
     $table->string('nama_pelanggan')->nullable();
+    $table->integer('total_akhir');
     $table->integer('total_harga');
-    $table->integer('total_akhir')->nullable();
     $table->integer('diskon')->nullable();
     $table->integer('total_bayar');
     $table->integer('kembalian');

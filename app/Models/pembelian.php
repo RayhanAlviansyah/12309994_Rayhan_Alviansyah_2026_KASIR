@@ -9,7 +9,7 @@ class pembelian extends Model
     protected $table = 'pembelian';
 
 protected $fillable = [
-    'nama_pelanggan','total_harga','total_akhir','diskon','total_bayar','kembalian',
+    'nama_pelanggan','total_akhir','total_harga','diskon','total_bayar','kembalian',
 ];
 
 public function detail()

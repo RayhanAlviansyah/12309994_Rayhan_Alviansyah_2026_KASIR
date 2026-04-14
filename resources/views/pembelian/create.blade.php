@@ -16,7 +16,7 @@
 <div class="grid grid-cols-3 gap-6">
 
 <!-- PRODUK -->
-<div class="col-span-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+<div class="col-span-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" style="max-height: 650px; overflow-y: auto;">
     @foreach($produk as $item)
         <div class="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm text-center flex flex-col h-full">
             
@@ -42,7 +42,7 @@
 
 
 <!-- KERANJANG -->
-<div class="bg-white p-4 rounded shadow">
+<div class="bg-white p-4 rounded shadow col-span-1" style="max-height: 650px; overflow-y: auto;">
     <h3 class="font-bold mb-3">Keranjang</h3>
 
     <div id="cart"></div>
@@ -89,7 +89,13 @@
 
     <div class="mt-3">
         <label class="block text-sm font-medium text-gray-700 mb-1">Poin Saat Ini</label>
-        <input type="number" id="point_of_sale" name="point_of_sale" readonly class="w-full bg-gray-50 border border-gray-300 rounded-md px-3 py-2 text-sm text-gray-500 outline-none" value="0">
+        <input type="number" id="point_of_sale" name="point_of_sale" value="0" min="0" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:border-blue-500 outline-none mb-2" readonly>
+    </div>
+    
+    <div class="mt-3">
+        <label class="block text-sm font-medium text-gray-700 mb-1">Poin yang Dipakai</label>
+        <input type="number" id="pakai_poin" name="pakai_poin" value="0" min="0" max="0" class="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:border-blue-500 outline-none" placeholder="Masukkan poin yang ingin dipakai">
+        <small class="text-xs text-gray-500">1 poin = Rp 1</small>
     </div>
 </div>
     <div id="inputProduk"></div>
@@ -133,38 +139,57 @@
 
 <script>
 let cart = {};
-let total = 0; // Ini adalah subtotal (total harga asli sebelum diskon)
+let total = 0;
 
-// 1. Fungsi Menghitung Total & Diskon
+// Fungsi Menghitung Total & Diskon
 function hitungTotal() {
-    // Ambil status dari dropdown
     const statusMember = document.getElementById('status').value;
     const displayDiskon = document.getElementById('display_diskon');
-    
-    let diskon = 0;
-    
-    // Jika member, berikan diskon 10% dari total
+
+    let diskonMember = 0;
+    let diskonPoin = 0;
+
+    let poinDipakai = parseInt(document.getElementById('pakai_poin')?.value) || 0;
+    let poinTersedia = parseInt(document.getElementById('point_of_sale')?.value) || 0;
+
+    // Update max poin yang bisa dipakai
+    const poinInput = document.getElementById('pakai_poin');
+    if (poinInput) {
+        poinInput.max = poinTersedia;
+    }
+
+    // Validasi poin tidak boleh lebih dari yang dimiliki
+    if (poinDipakai > poinTersedia) {
+        poinDipakai = poinTersedia;
+        if (poinInput) poinInput.value = poinTersedia;
+    }
+
+    // Diskon member 10%
     if (statusMember === 'member') {
-        diskon = total * 0.1; 
+        diskonMember = total * 0.1;
         displayDiskon.classList.remove('hidden');
     } else {
         displayDiskon.classList.add('hidden');
     }
 
-    // Hitung total akhir setelah dipotong diskon
-    const totalAkhir = total - diskon;
+    // Diskon poin (1 poin = Rp 1)
+    diskonPoin = poinDipakai;
 
-    // Update Tampilan (gunakan toLocaleString agar ada titik ribuannya)
+    // Total diskon gabungan
+    let totalDiskon = diskonMember + diskonPoin;
+
+    // Total akhir
+    let totalAkhir = total - totalDiskon;
+    if (totalAkhir < 0) totalAkhir = 0;
+
     document.getElementById('total_awal').innerText = "Rp " + total.toLocaleString('id-ID');
-    document.getElementById('nominal_diskon').innerText = "- Rp " + diskon.toLocaleString('id-ID');
+    document.getElementById('nominal_diskon').innerText = "- Rp " + totalDiskon.toLocaleString('id-ID');
     document.getElementById('total_akhir').innerText = "Rp " + totalAkhir.toLocaleString('id-ID');
-
-    // Update Input Hidden untuk dikirim ke Controller
-    document.getElementById('totalInput').value = totalAkhir;
-    document.getElementById('diskonInput').value = diskon;
+    
+    document.getElementById('totalInput').value = total; // TOTAL ASLI (sebelum diskon)
 }
 
-// 2. Fungsi Toggle Member (Gabungan)
+// Fungsi Toggle Member (Gabungan)
 function toggleMemberField() {
     const statusSelect = document.getElementById('status').value;
     const memberContainer = document.getElementById('memberFieldsContainer');
@@ -174,50 +199,57 @@ function toggleMemberField() {
     } else {
         memberContainer.classList.add('hidden');
         
-        // Kosongkan form jika batal pilih member
+        // Reset semua field member
         document.getElementById('no_hp').value = '';
         document.getElementById('nama_pembeli').value = '';
         document.getElementById('point_of_sale').value = '';
-        document.getElementById('memberStatus').innerText = ''; // Hapus pesan
+        document.getElementById('pakai_poin').value = '0'; // Reset poin
+        document.getElementById('memberStatus').innerText = '';
     }
 
-    // Panggil hitungTotal setiap ganti status agar harga langsung berubah!
     hitungTotal();
 }
 
-// 3. Fungsi Tambah Produk
 function tambah(id, harga, nama){
-    if(!cart[id]) cart[id] = {id, harga, nama, qty:0};
+    if(!cart[id]) {
+        cart[id] = {id, harga, nama, qty:0};
+    }
     cart[id].qty++;
     render();
 }
 
-// 4. Fungsi Kurang Produk
 function kurang(id){
-    if(cart[id]){
+    if(cart[id] && cart[id].qty > 0){
         cart[id].qty--;
-        if(cart[id].qty <= 0) delete cart[id];
+        if(cart[id].qty <= 0) {
+            delete cart[id];
+        }
+        render();
     }
-    render();
 }
 
-// 5. Fungsi Render Keranjang
+// Fungsi Render Keranjang
 function render(){
     let html = '';
     let input = '';
     total = 0; // Reset total
+    
+    // ✅ RESET COUNTER i = 0 DI SINI
     let i = 0;
 
-    for(let key in cart){
-        let item = cart[key];
+    // Konversi Object ke Array untuk kontrol lebih baik
+    const cartArray = Object.values(cart);
+    
+    cartArray.forEach(function(item) {
         let sub = item.qty * item.harga;
-        total += sub; // Tambahkan ke subtotal utama
+        total += sub;
 
         html += `<div class="flex justify-between text-sm mb-1">
             <span>${item.nama} (x${item.qty})</span>
             <span>Rp ${sub.toLocaleString('id-ID')}</span>
         </div>`;
 
+        // ✅ PASTIKAN INDEX MULAI DARI 0 SETIAP RENDER
         input += `
         <input type="hidden" name="produk[${i}][id]" value="${item.id}">
         <input type="hidden" name="produk[${i}][qty]" value="${item.qty}">
@@ -225,20 +257,25 @@ function render(){
         `;
 
         // Update angka qty di card produk
-        if(document.getElementById('qty-'+item.id)) {
-            document.getElementById('qty-'+item.id).innerText = item.qty;
+        const qtyElement = document.getElementById('qty-'+item.id);
+        if(qtyElement) {
+            qtyElement.innerText = item.qty;
         }
-        i++;
-    }
+        
+        i++; // Increment per item
+    });
+
+    // ✅ DEBUG: Console log untuk memastikan array benar
+    console.log('Cart Items:', cartArray.length);
+    console.log('Generated Inputs:', input);
 
     document.getElementById('cart').innerHTML = html;
     document.getElementById('inputProduk').innerHTML = input;
     
-    // PENTING: Panggil hitungTotal() setelah keranjang di-render agar diskon terupdate
     hitungTotal(); 
 }
 
-// 6. Fungsi Buka/Tutup Modal
+// Fungsi Buka/Tutup Modal
 function openModal(){
     if(Object.keys(cart).length === 0){
         alert('Pilih produk dulu!');
@@ -252,7 +289,7 @@ function closeModal(){
     document.getElementById('warning').classList.add('hidden'); // Sembunyikan warning
 }
 
-// 7. Fungsi Cek Pembayaran
+// Fungsi Cek Pembayaran
 function cekBayar(){
     // Ambil uang bayar dan total akhir
     let bayar = parseInt(document.getElementById('bayar').value) || 0;
@@ -269,28 +306,37 @@ function cekBayar(){
     return true; // Lanjutkan submit
 }
 
-// 8. Fungsi Cek Member via AJAX
+// Fungsi Cek Member via AJAX
 async function handleCekMember() {
     const noHp = document.getElementById('no_hp').value;
     const statusMsg = document.getElementById('memberStatus');
     const inputNama = document.getElementById('nama_pembeli');
     const inputPoin = document.getElementById('point_of_sale');
 
-    if (!noHp) {
-        alert("Masukkan Nomor HP terlebih dahulu!");
+    if (!inputNama || !inputPoin) {
+        console.error("Element tidak ditemukan!");
         return;
     }
 
     statusMsg.innerText = "Mengecek...";
     statusMsg.className = "text-xs mt-1 font-medium text-gray-500";
 
+    
+
     try {
-        const response = await fetch(`/pembeli/cek/${noHp}`);
-        const data = await response.json();
+        const response = await fetch(`/pembeli/cek/${noHp}`, {
+            headers: { 'Accept': 'application/json' }
+        });
+
+        if (!response.ok) {
+            throw new Error("HTTP error " + response.status);
+        }
+
+        const data = await response.json(); 
 
         if (data.exists) {
-            inputNama.value = data.nama;
-            inputPoin.value = data.poin;
+            if (inputNama) inputNama.value = data.nama;
+            if (inputPoin) inputPoin.value = data.poin;
             statusMsg.innerText = "✅ Member Ditemukan";
             statusMsg.className = "text-xs mt-1 font-medium text-green-600";
         } else {
@@ -300,11 +346,35 @@ async function handleCekMember() {
             statusMsg.innerText = "❌ Belum Member. Silahkan isi Nama untuk daftar otomatis.";
             statusMsg.className = "text-xs mt-1 font-medium text-orange-600";
         }
+
     } catch (error) {
         console.error("Error:", error);
         statusMsg.innerText = "Terjadi kesalahan koneksi.";
         statusMsg.className = "text-xs mt-1 font-medium text-red-600";
     }
+    console.log({
+    noHp: document.getElementById('no_hp'),
+    nama: document.getElementById('nama_pembeli'),
+    poin: document.getElementById('point_of_sale'),
+    status: document.getElementById('memberStatus'),
+});
 }
+document.addEventListener('DOMContentLoaded', function () {
+    // Event listener untuk poin yang dipakai
+    const pakaiPoinInput = document.getElementById('pakai_poin');
+    if (pakaiPoinInput) {
+        pakaiPoinInput.addEventListener('input', hitungTotal);
+    }
+    
+    // Event listener untuk poin tersedia (auto update max)
+    const pointOfSaleInput = document.getElementById('point_of_sale');
+    if (pointOfSaleInput) {
+        pointOfSaleInput.addEventListener('input', function() {
+            const maxPoin = parseInt(this.value) || 0;
+            document.getElementById('pakai_poin').max = maxPoin;
+            hitungTotal();
+        });
+    }
+});
 </script>
 @endsection

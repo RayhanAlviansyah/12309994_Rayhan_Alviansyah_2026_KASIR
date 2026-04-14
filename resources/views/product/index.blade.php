@@ -15,12 +15,24 @@
     @endif
 
     <div class="bg-white border border-gray-100 rounded-2xl shadow-sm p-6">
-        <div class="flex justify-end mb-6">
-            <a href="{{ route('produk.create') }}" class="px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white text-sm font-medium rounded-md transition-colors shadow-sm">
-                Tambah Produk
-            </a>
+        <div class="flex flex-col md:flex-row md:items-center md:justify-end gap-4 mb-6">
+            <div class="flex justify-end mb-6">
+                
+                <input type="file" id="excelFile" name="file" class="hidden" accept=".xlsx, .xls" onchange="handleFileUpload(event)">
+            </div>
+            @if(auth()->check() && in_array(auth()->user()->role, ['admin']))
+                <div class="flex justify-end mb-6">
+                    <a href="{{ route('produk.export') }}" class="px-4 py-2 bg-green-700 hover:bg-green-800 text-white text-sm font-medium rounded-md transition-colors shadow-sm">
+                        export excel
+                    </a>
+                </div>
+            @endif
+                <div class="flex justify-end mb-6">
+                    <a href="{{ route('produk.create') }}" class="px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white text-sm font-medium rounded-md transition-colors shadow-sm">
+                        Tambah Produk
+                    </a>
+                </div>
         </div>
-
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
@@ -78,7 +90,7 @@
             </button>
         </div>
         
-        <form id="formUpdateStok" action="" method="POST">
+        <form id="formUpdateStok" method="POST">
             @csrf
             @method('PATCH')
             <div class="px-6 py-5 space-y-4">
@@ -99,6 +111,8 @@
         </form>
     </div>
 </div>
+
+
 
 <script>
     function openStockModal(id, nama, stok) {

@@ -7,6 +7,9 @@ use App\Models\DetailPembelian;
 use App\Models\Produk;
 use Illuminate\Support\Facades\DB;
 use App\Models\Pembeli;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Exports\PembeliExport;
 
 class PembelianController extends Controller
 {
@@ -25,13 +28,14 @@ class PembelianController extends Controller
 public function store(Request $request)
     {
         //Validasi Input Dasar
-        $request->validate([
-            'total_harga' => 'required|numeric',
-            'total_bayar' => 'required|numeric|gte:total_harga',
-            'status' => 'required|in:member,non-member',
-            'produk' => 'required|array',
-            
-        ]);
+    $request->validate([
+        'total_harga' => 'required|numeric',
+        'total_bayar' => 'required|numeric',
+        'status' => 'required|in:member,non-member',
+        'produk' => 'required|array',
+        'pakai_poin' => 'nullable|integer|min:0',
+        'point_of_sale' => 'nullable|integer|min:0', // Tambahkan ini
+    ]);
 
         DB::beginTransaction();
 
@@ -56,22 +60,50 @@ public function store(Request $request)
                 $pembeli_id = $pembeli->id;
             }
 
-            // 3. Simpan data ke tabel Pembelian
-    $total_asli = $request->total_harga; 
-    $diskon = ($request->status === 'member') ? ($total_asli * 0.1) : 0;
-    $total_final = $total_asli - $diskon;
-    $kembalian = $request->total_bayar - $total_final;
+                $poin_dipakai = $request->pakai_poin ?? 0;
+                 $poin_tersedia = $request->point_of_sale ?? 0;
+    
+                if ($poin_dipakai > $poin_tersedia) {
+                    return back()->withErrors(['pakai_poin' => 'Poin yang dipakai tidak boleh lebih dari poin tersedia']);
+                }
 
-    $pembelian = Pembelian::create([
-        'nama_pelanggan' => $request->nama_pembeli,
-        'total_harga' => $total_asli,
-        'total_akhir' => $total_final,
-        'total_bayar' => $request->total_bayar,
-        'kembalian'   => $kembalian,
-        'diskon'   => $diskon, // Jika tabel pembelian punya kolom diskon
-    ]);
+            $total_asli = $request->total_harga;
 
-            // 4. Simpan ke tabel Detail Pembelian
+            // diskon member
+            $diskon_member = ($request->status === 'member') ? ($total_asli * 0.1) : 0;
+
+            // diskon poin
+            $poin_dipakai = $request->pakai_poin ?? 0;
+            $diskon_poin = $poin_dipakai; // 1 poin = 1 rupiah
+
+            // total diskon gabungan
+            $total_diskon = $diskon_member + $diskon_poin;
+
+            // total akhir
+            $total_final = $total_asli - $total_diskon;
+            if ($total_final < 0) $total_final = 0;
+
+            // kembalian
+            $kembalian = $request->total_bayar - $total_final;
+
+            if (isset($pembeli) && $poin_dipakai > 0) {
+            $pembeli->point_of_sale -= $poin_dipakai;
+            if ($pembeli->point_of_sale < 0) {
+                $pembeli->point_of_sale = 0;
+            }
+            $pembeli->save();
+            }             
+
+            $pembelian = Pembelian::create([
+                'nama_pelanggan' => $request->nama_pembeli,
+                'total_harga' => $total_asli,
+                'total_akhir' => $total_final,
+                'total_bayar' => $request->total_bayar,
+                'kembalian'   => $kembalian,
+                'diskon'   => $total_diskon, // Jika tabel pembelian punya kolom diskon
+            ]);
+
+            //  Simpan ke tabel Detail Pembelian
             foreach ($request->produk as $p) {
                 DetailPembelian::create([
                     'pembelian_id' => $pembelian->id,
@@ -85,6 +117,8 @@ public function store(Request $request)
                 $produk = Produk::find($p['id']);
                 $produk->decrement('stok', $p['qty']);
             }
+
+            
 
             DB::commit(); // Semua sukses? Simpan permanen ke database!
 
@@ -123,6 +157,7 @@ public function cekMember($no_hp)
 
     public function struk($id)
     {
+        
         $pembelian = Pembelian::with('detail.produk')->findOrFail($id);
         return view('pembelian.struk', compact('pembelian'));
     }
@@ -133,4 +168,23 @@ public function cekMember($no_hp)
         $pembelian->delete();
         return redirect()->route('pembelian.index')->with('success', 'Pembelian berhasil dihapus');
     }
+
+    public function exportPdf($id)
+    {
+        $pembelian = Pembelian::with('detail.produk')->findOrFail($id);
+
+        $pdf = Pdf::loadView('pembelian.pdf', compact('pembelian'));
+
+        return $pdf->download('struk-pembelian.pdf');
+    }
+
+        public function exportExcel()
+        {
+        $judul = 'Laporan Detail Pembelian - ' . now()->format('d M Y');
+    
+            return Excel::download(
+                new PembeliExport($judul), 
+                'laporan-pembelian-' . now()->format('Y-m-d') . '.xlsx'
+            );
+        }
 }

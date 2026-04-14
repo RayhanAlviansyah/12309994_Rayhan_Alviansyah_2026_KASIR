@@ -7,41 +7,17 @@
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 max-w-4xl">
         
         <div class="flex space-x-3 mb-10">
-            <button onclick="window.print()" class="bg-blue-700 hover:bg-blue-800 text-white px-5 py-2 rounded-md text-sm font-medium shadow-sm transition">
+            <a href="{{ route('pembelian.exportPdf', $pembelian->id) }}" class="bg-blue-700 hover:bg-blue-800 text-white px-5 py-2 rounded-md text-sm font-medium shadow-sm transition">
                 Unduh / Cetak
-            </button>
-
+            </a>
             <a href="{{ route('pembelian.index') }}" class="bg-gray-500 hover:bg-gray-600 text-white px-5 py-2 rounded-md text-sm font-medium shadow-sm transition">
                 Kembali
             </a>
         </div>
 
-        <div class="flex justify-between items-start mb-8">
-            <div class="space-y-1">
-                @if($pembelian->pembeli)
-                    <p class="font-bold text-gray-700 text-base uppercase">
-                        {{ $pembelian->pembeli->nama_pembeli }} <span class="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full ml-1">MEMBER</span>
-                    </p>
-                    <p class="text-gray-500 uppercase text-xs">
-                        MEMBER SEJAK : {{ $pembelian->pembeli->created_at->format('M Y') }}
-                    </p>
-                    <p class="text-gray-500 uppercase text-xs">
-                        POIN SAAT INI : {{ $pembelian->pembeli->point_of_sale }}
-                    </p>
-                @else
-                    <p class="font-bold text-gray-700 text-base uppercase">
-                        NON MEMBER
-                    </p>
-                    <p class="text-gray-500 uppercase text-xs">
-                        MEMBER SEJAK : -
-                    </p>
-                    <p class="text-gray-500 uppercase text-xs">
-                        POIN SAAT INI : 0
-                    </p>
-                @endif
-            </div>
+        <div class="flex items-start mb-8">
 
-            <div class="text-right space-y-1 text-sm text-gray-500">
+            <div class="text-left space-y-1 text-sm text-gray-500">
                 <p class="font-bold text-gray-700">Invoice - #{{ $pembelian->id }}</p>
                 <p>{{ $pembelian->created_at->format('d M Y, H:i') }}</p>
             </div>
@@ -98,7 +74,7 @@
                 <div>
                     <p class="text-xs text-gray-500 uppercase mb-1">Kasir</p>
                     <p class="text-lg font-bold text-gray-800">
-                        Admin
+                        {{ auth()->user()->name ?? 'Kasir Tidak Diketahui' }}
                     </p>
                 </div>
 

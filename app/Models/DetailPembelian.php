@@ -9,7 +9,7 @@ class DetailPembelian extends Model
     protected $table = 'detail_pembelian';
 
 protected $fillable = [
-    'pembelian_id','produk_id','qty','harga','subtotal',
+    'pembelian_id','produk_id','nama_produk','qty','harga','subtotal',
 ];
 
 public function produk()
