@@ -5,6 +5,9 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProdukController;
 use App\Http\Controllers\PembelianController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PembeliController;
+use App\Http\Controllers\BarangMasukController;
 
 // 1. Route Default
 Route::get('/', fn () => redirect()->route('landing'));
@@ -29,9 +32,7 @@ Route::middleware('auth')->group(function () {
     // ==========================================
     Route::middleware('role:admin,kasir')->group(function () {
         
-        Route::get('/dashboard', function () {
-            return view('dashboard');
-        })->name('dashboard');
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
         
 
@@ -41,6 +42,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/produk/export', [ProdukController::class, 'exportExcel'])->name('produk.export');
     
         Route::resource('pembelian', PembelianController::class);
+        Route::resource('pembeli', PembeliController::class);
         Route::get('/pembelian/export/pdf/{id}', [PembelianController::class, 'exportPdf'])->name('pembelian.exportPdf');
         Route::get('/pembeli/cek/{no_hp}', [PembelianController::class, 'cekMember']);
         Route::get('/pembelian/export/excel', [PembelianController::class, 'exportExcel'])->name('pembelian.exportExcel');
@@ -52,8 +54,9 @@ Route::middleware('auth')->group(function () {
     // ==========================================
     Route::middleware('role:admin')->group(function () {
         
-        // HANYA Admin yang bisa mengakses menu Users
+        // HANYA Admin yang bisa mengakses menu Users dan Barang Masuk
         Route::resource('users', UserController::class);
+        Route::resource('barang-masuk', BarangMasukController::class)->only(['index', 'create', 'store', 'destroy']);
         
     });
 

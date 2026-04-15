@@ -8,8 +8,8 @@ use App\Models\Produk;
 use Illuminate\Support\Facades\DB;
 use App\Models\Pembeli;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\PembeliExport;
+use Maatwebsite\Excel\Facades\Excel;
 
 class PembelianController extends Controller
 {
@@ -50,11 +50,6 @@ public function store(Request $request)
                 // Update data pembeli
                 $pembeli->nama_pembeli = $request->nama_pembeli;
                 $pembeli->status = 'member';
-                
-                // Tambahkan poin. 
-                $poin_input = $request->filled('point_of_sale') ? $request->point_of_sale : 0;
-                $pembeli->point_of_sale = ($pembeli->point_of_sale ?? 0) + $poin_input;
-                
                 $pembeli->save(); // Simpan ke tabel pembeli
 
                 $pembeli_id = $pembeli->id;
@@ -86,12 +81,19 @@ public function store(Request $request)
             // kembalian
             $kembalian = $request->total_bayar - $total_final;
 
-            if (isset($pembeli) && $poin_dipakai > 0) {
-            $pembeli->point_of_sale -= $poin_dipakai;
-            if ($pembeli->point_of_sale < 0) {
-                $pembeli->point_of_sale = 0;
-            }
-            $pembeli->save();
+            if (isset($pembeli)) {
+                if ($poin_dipakai > 0) {
+                    $pembeli->point_of_sale -= $poin_dipakai;
+                } else {
+                    // Tambah poin: bertambah 100 poin setiap Rp.1000 (dari total harga asli)
+                    $poin_reward = floor($total_asli / 1000) * 100;
+                    $pembeli->point_of_sale += $poin_reward;
+                }
+
+                if ($pembeli->point_of_sale < 0) {
+                    $pembeli->point_of_sale = 0;
+                }
+                $pembeli->save();
             }             
 
             $pembelian = Pembelian::create([

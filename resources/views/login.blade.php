@@ -12,7 +12,7 @@
 </head>
 <body class="bg-[#f8fafc] h-screen flex items-center justify-center p-4">
 
-    <div class="bg-white p-8 sm:p-10 rounded-[1.5rem] shadow-[0_2px_10px_-4px_rgba(0,0,0,0.1)] border border-gray-50 w-full max-w-lg">
+    <div class="bg-white p-8 sm:p-10 rounded-[1.5rem] shadow-[0_2px_10px_-4px_rgba(0,0,0,0.1)] border border-gray-100 w-full max-w-lg">
         
         <h2 class="text-[1.35rem] font-semibold text-[#1e3a8a] mb-8">Log In Form</h2>
 
